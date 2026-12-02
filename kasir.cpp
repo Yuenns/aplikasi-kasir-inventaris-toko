@@ -1,21 +1,60 @@
 #include <iostream>
 #include <string>
 #include <fstream>
+#include <vector>
 
-int main() {
-    std::ifstream in("barang.txt");
-    if (!in) {
-        std::cerr << "\n[error] Gagal membuka file 'barang.txt'!\n";
-        return 1;
+struct Barang {
+    std::string nama;
+    std::string kode;
+    int jumlah;
+    int harga;
+};
+
+struct itemkeranjang {
+    int indeks;
+    int Jumlah;
+};
+
+bool muatBarang(const std::string &namaFile, std::vector<Barang> &daftar) {
+    std::ifstream file(namaFile);
+    if (!file) return false;
+
+    daftar.clear();
+    std::string nama, kode, jumlah, harga;
+    while (std::getline(file, nama) && std::getline(file, kode)
+           && std::getline(file, jumlah) && std::getline(file, harga)) {
+        try {
+            daftar.push_back({nama, kode, std::stoi(jumlah), std::stoi(harga)});
+        } catch (...) {
+            return false;
+        }
     }
+    return true;
+}
 
-    std::string pembeli, input, Kode;                                   
-    std::string Nama_barang, Kode_barang, Jumlah_barang, Harga_barang;  
+bool simpanBarang(const std::string &namaFile, const std::vector<Barang> &daftar) {
+    std::ofstream file(namaFile, std::ios::trunc);
+    if (!file) return false;
 
-    std::cout << "Nama pembeli: ";
-    std::getline(std::cin >> std::ws,pembeli);
+    for (const Barang &barang : daftar) {
+        file << barang.nama << '\n'
+             << barang.kode << '\n'
+             << barang.jumlah << '\n'
+             << barang.harga << '\n';
+    }
+    return static_cast<bool>(file);
+}
 
-    //Daftar menu, harga, dan stok
+// Mencari item di keranjang berdasarkan indeks barang. -1 jika belum ada
+int cariDiKeranjang(const std::vector<itemkeranjang> &keranjang, int indeks) {
+    for (size_t i = 0; i < keranjang.size(); i++) {
+        if (keranjang[i].indeks == indeks) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+void tampilkanDaftar(const std::vector<Barang> &daftar,
+                     const std::string &pembeli) {
     std::cout << "========================================================================" << std::endl;
     std::cout << "                          UMSAMART                                        " << std::endl;
     std::cout << "========================================================================" << std::endl;
@@ -23,86 +62,147 @@ int main() {
     std::cout << "------------------------------------------------------------------------" << std::endl;
     std::cout << "                          DAFTAR BARANG       " << std::endl;
     std::cout << "------------------------------------------------------------------------" << std::endl;
-    while (std::getline(in, Nama_barang) && std::getline(in, Kode_barang)
-            && std::getline(in, Jumlah_barang) && std::getline(in, Harga_barang)) {
-        std::cout << "Nama_Barang: " << Nama_barang << '\n';
-        std::cout << "Kode_Barang: " << Kode_barang << '\n';
-        std::cout << "Jumlah_Barang: " << Jumlah_barang << '\n';
-        std::cout << "Harga_Barang: " << Harga_barang << '\n';
+
+    for (const Barang &barang : daftar) {
+        std::cout << "Nama_Barang: " << barang.nama << '\n';
+        std::cout << "Kode_Barang: " << barang.kode << '\n';
+        std::cout << "Jumlah_Barang: " << barang.jumlah << '\n';
+        std::cout << "Harga_Barang: " << barang.harga << '\n';
         std::cout << "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" << std::endl;
     }
-    in.close();
+}
 
-    // Input Kode menu dan Jumlah pesanan
-    std::cout << std::endl;
-    std::cout << "Masukkan Kode barang: ";
-    std::cin >> Kode;
+void tampilkanKeranjang(const std::vector<itemkeranjang> &keranjang,
+                        const std::vector<Barang> &daftar) {
+    std::cout << "------------------------------------------------------------------------" << std::endl;
+    std::cout << "                          KERANJANG       " << std::endl;
+    std::cout << "------------------------------------------------------------------------" << std::endl;
 
-    std::ifstream file("barang.txt");
-    bool found = false;
-    while (std::getline(file, Nama_barang) && std::getline(file, Kode_barang) && std::getline(file, Jumlah_barang) && std::getline(file, Harga_barang)) {
-        if (Kode == Kode_barang) {
-            found = true;
-            break;
+    for (const itemkeranjang &item : keranjang) {
+        if (item.indeks >= 0 && item.indeks < static_cast<int>(daftar.size())) {
+            const Barang &barang = daftar[item.indeks];
+            std::cout << "Nama_Barang: " << barang.nama << '\n';
+            std::cout << "Kode_Barang: " << barang.kode << '\n';
+            std::cout << "Jumlah: " << item.Jumlah << '\n';
+            std::cout << "Subtotal: Rp. "
+                      << static_cast<long long>(barang.harga) * item.Jumlah << '\n';
+            std::cout << "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~" << std::endl;
         }
     }
-    file.close();
+}
+long long hitungTotal(const std::vector<itemkeranjang> &keranjang,
+                      const std::vector<Barang> &daftar) {
+    long long total = 0;
+    for (const itemkeranjang &item : keranjang)
+        total += static_cast<long long>(daftar[item.indeks].harga) * item.Jumlah;
+    return total;
+}
 
-    if (!found) {
-        std::cout << "Barang tidak ada / Kode barang tidak valid!" << std::endl;
-        return 0;
-    }
-    
-    int stock = std::stoi(Jumlah_barang);
+int main() {
+    std::string pembeli;
+    std::cout << "Masukkan nama pembeli: ";
+    std::getline(std::cin, pembeli);
 
-    std::cout << "Masukkan Jumlah pesanan: ";
-    int Jumlah;
-    std::cin >> Jumlah;
+    do {
+        std::vector<Barang> daftar;
+        if (!muatBarang("barang.txt", daftar)) {
+            std::cerr << "[error] Gagal membaca 'barang.txt'!\n";
+            return 1;
+        }
 
-    if (Jumlah <= 0 || Jumlah > stock ) {
-        std::cout << "Jumlah pesanan tidak valid" << std::endl;
-        return 0; 
-    }
+        std::vector<itemkeranjang> keranjang;
+        bool selesai = false;
 
-    // menghitung total belanja
-    int total = std::stoi(Harga_barang) * Jumlah;
-    std::cout << "Total belanja: Rp. " << total << std::endl;
+        while (!selesai) {
+            tampilkanDaftar(daftar, pembeli);
+            tampilkanKeranjang(keranjang, daftar);
 
-    // uang yang dibayarkan
-    std::cout << "Masukkan Jumlah uang yang dibayarkan: Rp. ";
-    int Jumbayar;
-    std::cin >> Jumbayar;
-    if (Jumbayar < total) {
-        std::cout << "Uang yang dibayarkan kurang!" << std::endl; 
-        return 0;   
-    }
+            std::cout << "\n1. Tambah barang\n2. Bayar\n3. Batal\nPilih: ";
+            int pilih;
+            if (!(std::cin >> pilih)) {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                continue;
+            }
 
-    // menghitung kembalian
-    int kembalian = Jumbayar - total;
-    std::cout << "Kembalian: Rp. " << kembalian << std::endl;
+            if (pilih == 1) {
+                std::string kode;
+                std::cout << "Kode barang: ";
+                std::cin >> kode;
 
-    // menampilkan struk pembayaran
-    std::cout << std::endl;
-    std::cout << "======================================================================" << std::endl;
-    std::cout << "                          STRUK PEMBAYARAN                             " << std::endl;
-    std::cout << "======================================================================" << std::endl;
-    std::cout << "Nama pembeli : " << pembeli << std::endl;
-    std::cout << "Nama barang  : " << Nama_barang << std::endl;
-    std::cout << "Kode barang  : " << Kode_barang << std::endl;
-    std::cout << "Harga        : Rp. " << Harga_barang << std::endl;
-    std::cout << "Jumlah       : " << Jumlah << std::endl;
-    std::cout << "Total        : Rp. " << total << std::endl;
-    std::cout << "Uang bayar   : Rp. " << Jumbayar << std::endl;
-    std::cout << "Kembalian    : Rp. " << kembalian << std::endl;
-    std::cout << "======================================================================" << std::endl;
-    std::cout << "Terima kasih telah berbelanja di UMSAMART" << std::endl;
-    std::cout << "======================================================================" << std::endl;
+                int idx = -1;
+                for (size_t i = 0; i < daftar.size(); ++i)
+                    if (daftar[i].kode == kode) { idx = (int)i; break; }
 
-    // apakah ingin melakukan transaksi lagi
-    std::cout << "Apakah Anda ingin melakukan transaksi lagi? (y/n): ";
-    std::cin >> input;
-        if (input == "y" || input == "Y") {
-            main(); // memanggil fungsi main() untuk melakukan transaksi lagi
-    }
-    return 0;
+                if (idx == -1) {
+                    std::cout << "Kode barang tidak valid!\n";
+                    continue;
+                }
+
+                int jml;
+                std::cout << "Jumlah: ";
+                if (!(std::cin >> jml) || jml <= 0) {
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    std::cout << "Jumlah harus angka positif\n";
+                    continue;
+                }
+
+                int pos = cariDiKeranjang(keranjang, idx);
+                int sudahAda = (pos == -1) ? 0 : keranjang[pos].Jumlah;
+
+                if (sudahAda + jml > daftar[idx].jumlah) {
+                    std::cout << "Stok tidak cukup (tersisa "
+                              << daftar[idx].jumlah - sudahAda << ")\n";
+                } else if (pos == -1) {
+                    keranjang.push_back({idx, jml});
+                } else {
+                    keranjang[pos].Jumlah += jml;
+                }
+
+            } else if (pilih == 2) {
+                if (keranjang.empty()) {
+                    std::cout << "Keranjang masih kosong!\n";
+                    continue;
+                }
+
+                long long total = hitungTotal(keranjang, daftar);
+                std::cout << "Total belanja: Rp. " << total << '\n';
+
+                long long uang;
+                while (true) {
+                    std::cout << "Uang dibayarkan: Rp. ";
+                    if (!(std::cin >> uang) || uang <= 0) {
+                        std::cin.clear();
+                        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                        std::cout << "Jumlah uang tidak valid!\n";
+                    } else if (uang < total) {
+                        std::cout << "Uang kurang!\n";
+                    } else break;
+                }
+
+                // Struk (tampilkanKeranjang bisa dipakai ulang di sini)
+                for (const itemkeranjang &item : keranjang)
+                    daftar[item.indeks].jumlah -= item.Jumlah;
+
+                if (!simpanBarang("barang.txt", daftar))
+                    std::cerr << "Gagal menyimpan stok!\n";
+
+                tampilkanKeranjang(keranjang, daftar);
+                std::cout << "Total      : Rp. " << total << '\n'
+                          << "Uang bayar : Rp. " << uang << '\n'
+                          << "Kembalian  : Rp. " << (uang - total) << '\n'
+                          << "Terima kasih telah berbelanja di UMSAMART\n";
+                selesai = true;
+
+            } else if (pilih == 3) {
+                selesai = true;
+            }
+        }
+
+        std::cout << "Transaksi lagi? (y/n): ";
+        std::string input;
+        std::cin >> input;
+        if (input != "y" && input != "Y") return 0;
+    } while (true);
 }
