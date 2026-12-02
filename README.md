@@ -1,5 +1,5 @@
 # aplikasi-kasir-inventaris-toko
-tugas proyek akhir pemrograman dasar C++
+tugas proyek akhir pemrograman dasar 
 
 fitur
 1).input_barang
