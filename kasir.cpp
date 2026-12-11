@@ -2,6 +2,7 @@
 #include <string>
 #include <fstream>
 #include <vector>
+#include <limits>
 
 struct Barang {
     std::string nama;
@@ -51,6 +52,19 @@ int cariDiKeranjang(const std::vector<itemkeranjang> &keranjang, int indeks) {
         if (keranjang[i].indeks == indeks) return static_cast<int>(i);
     }
     return -1;
+}
+// Menghapus sebagian/seluruh jumlah barang dari keranjang.
+// Mengembalikan true jika berhasil.
+bool hapusDariKeranjang(std::vector<itemkeranjang> &keranjang, int indeks, int jumlahHapus) {
+    int pos = cariDiKeranjang(keranjang, indeks);
+    if (pos == -1) return false;
+
+    if (jumlahHapus >= keranjang[pos].Jumlah) {
+        keranjang.erase(keranjang.begin() + pos);   // hapus seluruh item
+    } else {
+        keranjang[pos].Jumlah -= jumlahHapus;       // kurangi jumlahnya saja
+    }
+    return true;
 }
 
 void tampilkanDaftar(const std::vector<Barang> &daftar,
@@ -117,7 +131,7 @@ int main() {
             tampilkanDaftar(daftar, pembeli);
             tampilkanKeranjang(keranjang, daftar);
 
-            std::cout << "\n1. Tambah barang\n2. Bayar\n3. Batal\nPilih: ";
+            std::cout << "\n1. Tambah barang\n2. Hapus barang dari keranjang\n3. Bayar\n4. Batal\nPilih: ";
             int pilih;
             if (!(std::cin >> pilih)) {
                 std::cin.clear();
@@ -166,6 +180,46 @@ int main() {
                     continue;
                 }
 
+                std::cout << "Barang dalam keranjang:\n";
+                tampilkanKeranjang(keranjang, daftar);
+
+                std::string kode;
+                std::cout << "Masukkan kode barang yang ingin dihapus: ";
+                std::cin >> kode;
+
+                int indeks = -1;
+                for (size_t i = 0; i < daftar.size(); ++i) {
+                    if (daftar[i].kode == kode) {
+                        indeks = (int)i;
+                        break;
+                    }
+                }
+
+                if (indeks == -1) {
+                    std::cout << "Kode barang tidak valid!\n";
+                    continue;
+                }
+
+                int pos = cariDiKeranjang(keranjang, indeks);
+                if (pos == -1) {
+                    std::cout << "Barang tidak ditemukan di keranjang!\n";
+                    continue;
+                }
+
+                int jumlahHapus;
+                std::cout << "Jumlah yang ingin dihapus: ";
+                if (!(std::cin >> jumlahHapus) || jumlahHapus <= 0) {
+                    std::cin.clear();
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    std::cout << "Jumlah harus angka positif\n";
+                    continue;
+                }
+
+                if (!hapusDariKeranjang(keranjang, indeks, jumlahHapus)) {
+                    std::cout << "Gagal menghapus barang dari keranjang!\n";
+                }
+
+            } else if (pilih == 3) {
                 long long total = hitungTotal(keranjang, daftar);
                 std::cout << "Total belanja: Rp. " << total << '\n';
 
@@ -195,7 +249,7 @@ int main() {
                           << "Terima kasih telah berbelanja di UMSAMART\n";
                 selesai = true;
 
-            } else if (pilih == 3) {
+            } else if (pilih == 4) {
                 selesai = true;
             }
         }
